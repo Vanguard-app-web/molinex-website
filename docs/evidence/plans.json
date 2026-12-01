@@ -1,0 +1,194 @@
+[
+  {
+    "id": "BASIC",
+    "name": "Básico",
+    "description": "Herramientas esenciales para molinos pequeños que comienzan su transformación digital.",
+    "priceLabel": "S/ 99.00 / mes",
+    "amount": 99,
+    "currency": "PEN",
+    "billingPeriod": "MONTHLY",
+    "features": [
+      "Recepciones, lotes y procesos de producción",
+      "Trazabilidad de materia prima por molino",
+      "Usuarios, roles y permisos"
+    ],
+    "featureAvailability": [
+      {
+        "code": "PRODUCTION",
+        "label": "Recepciones, lotes y procesos de producción",
+        "included": true
+      },
+      {
+        "code": "TRACEABILITY",
+        "label": "Trazabilidad de materia prima por molino",
+        "included": true
+      },
+      {
+        "code": "ACCESS_CONTROL",
+        "label": "Usuarios, roles y permisos",
+        "included": true
+      },
+      {
+        "code": "QUALITY",
+        "label": "Control de calidad y rendimiento",
+        "included": false
+      },
+      {
+        "code": "WASTE",
+        "label": "Seguimiento de merma e indicadores",
+        "included": false
+      },
+      {
+        "code": "ASSETS",
+        "label": "Maquinaria y mantenimiento",
+        "included": false
+      },
+      {
+        "code": "OPERATIONAL",
+        "label": "Lecturas y alertas operativas",
+        "included": false
+      },
+      {
+        "code": "REPORTS",
+        "label": "Reportes avanzados y tendencias",
+        "included": false
+      },
+      {
+        "code": "SUPPORT",
+        "label": "Soporte escalable para el equipo",
+        "included": false
+      }
+    ]
+  },
+  {
+    "id": "PROFESSIONAL",
+    "name": "Profesional",
+    "description": "Mayor visibilidad y control para equipos en crecimiento.",
+    "priceLabel": "S/ 199.00 / mes",
+    "amount": 199,
+    "currency": "PEN",
+    "billingPeriod": "MONTHLY",
+    "features": [
+      "Recepciones, lotes y procesos de producción",
+      "Trazabilidad de materia prima por molino",
+      "Usuarios, roles y permisos",
+      "Control de calidad y rendimiento",
+      "Seguimiento de merma e indicadores",
+      "Maquinaria y mantenimiento"
+    ],
+    "featureAvailability": [
+      {
+        "code": "PRODUCTION",
+        "label": "Recepciones, lotes y procesos de producción",
+        "included": true
+      },
+      {
+        "code": "TRACEABILITY",
+        "label": "Trazabilidad de materia prima por molino",
+        "included": true
+      },
+      {
+        "code": "ACCESS_CONTROL",
+        "label": "Usuarios, roles y permisos",
+        "included": true
+      },
+      {
+        "code": "QUALITY",
+        "label": "Control de calidad y rendimiento",
+        "included": true
+      },
+      {
+        "code": "WASTE",
+        "label": "Seguimiento de merma e indicadores",
+        "included": true
+      },
+      {
+        "code": "ASSETS",
+        "label": "Maquinaria y mantenimiento",
+        "included": true
+      },
+      {
+        "code": "OPERATIONAL",
+        "label": "Lecturas y alertas operativas",
+        "included": false
+      },
+      {
+        "code": "REPORTS",
+        "label": "Reportes avanzados y tendencias",
+        "included": false
+      },
+      {
+        "code": "SUPPORT",
+        "label": "Soporte escalable para el equipo",
+        "included": false
+      }
+    ]
+  },
+  {
+    "id": "ENTERPRISE",
+    "name": "Empresarial",
+    "description": "Una visión integral para operaciones complejas, varios equipos y decisiones basadas en datos.",
+    "priceLabel": "S/ 349.00 / mes",
+    "amount": 349,
+    "currency": "PEN",
+    "billingPeriod": "MONTHLY",
+    "features": [
+      "Recepciones, lotes y procesos de producción",
+      "Trazabilidad de materia prima por molino",
+      "Usuarios, roles y permisos",
+      "Control de calidad y rendimiento",
+      "Seguimiento de merma e indicadores",
+      "Maquinaria y mantenimiento",
+      "Lecturas y alertas operativas",
+      "Reportes avanzados y tendencias",
+      "Soporte escalable para el equipo"
+    ],
+    "featureAvailability": [
+      {
+        "code": "PRODUCTION",
+        "label": "Recepciones, lotes y procesos de producción",
+        "included": true
+      },
+      {
+        "code": "TRACEABILITY",
+        "label": "Trazabilidad de materia prima por molino",
+        "included": true
+      },
+      {
+        "code": "ACCESS_CONTROL",
+        "label": "Usuarios, roles y permisos",
+        "included": true
+      },
+      {
+        "code": "QUALITY",
+        "label": "Control de calidad y rendimiento",
+        "included": true
+      },
+      {
+        "code": "WASTE",
+        "label": "Seguimiento de merma e indicadores",
+        "included": true
+      },
+      {
+        "code": "ASSETS",
+        "label": "Maquinaria y mantenimiento",
+        "included": true
+      },
+      {
+        "code": "OPERATIONAL",
+        "label": "Lecturas y alertas operativas",
+        "included": true
+      },
+      {
+        "code": "REPORTS",
+        "label": "Reportes avanzados y tendencias",
+        "included": true
+      },
+      {
+        "code": "SUPPORT",
+        "label": "Soporte escalable para el equipo",
+        "included": true
+      }
+    ]
+  }
+]

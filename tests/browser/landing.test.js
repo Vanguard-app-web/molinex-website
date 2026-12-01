@@ -1,0 +1,99 @@
+import {test, before, after} from 'node:test';
+import assert from 'node:assert/strict';
+import {readFile, mkdir} from 'node:fs/promises';
+import {resolve} from 'node:path';
+import {chromium} from 'playwright';
+import {createDevServer, root} from '../../scripts/dev-server.mjs';
+
+let browser, server, base;
+const catalog = JSON.parse(await readFile(new URL('../../docs/evidence/plans.json', import.meta.url), 'utf8'));
+before(async () => {
+    // The test server cannot send anything to production, even if interception is missing.
+    server = createDevServer({upstreamFetch: async () => { throw new Error('Live upstream disabled in browser tests.'); }});
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    base = `http://127.0.0.1:${server.address().port}`;
+    browser = await chromium.launch({headless: true, channel: 'msedge'});
+    await mkdir(resolve(root, 'docs/evidence/browser'), {recursive: true});
+});
+after(async () => { await browser?.close(); if (server) { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); } });
+
+async function pageFor({width = 1440, language = 'es', getPlans, post} = {}) {
+    const context = await browser.newContext({viewport: {width, height: 900}, reducedMotion: 'reduce'});
+    const page = await context.newPage(), errors = [], requests = [];
+    page.on('pageerror', error => errors.push(error.message));
+    page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+    await context.addInitScript(language => { localStorage.setItem('molinex-language', language); }, language);
+    await page.route('**/*', async route => {
+        const request = route.request(), url = new URL(request.url());
+        if (url.origin === base) {
+            if (url.pathname === '/api/public/plans') {
+                requests.push({method: request.method(), path: url.pathname, language: request.headers()['accept-language']});
+                return getPlans ? getPlans(route) : route.fulfill({json: catalog});
+            }
+            if (url.pathname === '/api/public/inquiries') {
+                requests.push({method: request.method(), path: url.pathname, body: request.postDataJSON()});
+                return post ? post(route) : route.fulfill({status: 500, json: {detail: 'No test submission expected.'}});
+            }
+            return route.continue();
+        }
+        if (url.hostname === 'www.youtube-nocookie.com') return route.fulfill({contentType: 'text/html', body: '<html><title>Simulated player</title><body>Test video frame</body></html>'});
+        return route.abort();
+    });
+    await page.goto(base);
+    await page.waitForSelector('html[data-ready=true]');
+    return {page, context, errors, requests};
+}
+async function language(page, value) {
+    if (!await page.locator(`[data-language=${value}]`).isVisible()) await page.locator('.menu-toggle').click();
+    await page.locator(`[data-language=${value}]`).click();
+    await page.locator('.menu-toggle').press('Escape');
+    await page.waitForFunction(value => document.documentElement.lang === value, value);
+}
+
+test('catalog shows included and excluded features and passes selected plan to Vue', async () => {
+    const {page, context, requests} = await pageFor();
+    try {
+        await page.waitForSelector('#plan-catalog .plan-card');
+        assert.ok(await page.locator('#plan-catalog .included').count() > 0);
+        assert.ok(await page.locator('#plan-catalog .excluded').count() > 0);
+        for (let i = 0; i < catalog.length; i++) {
+            const url = new URL(await page.locator('#plan-catalog .plan-card a').nth(i).getAttribute('href'));
+            assert.equal(url.hostname, 'red-sand-0da76971e.1.azurestaticapps.net'); assert.equal(url.pathname, '/purchase');
+            assert.equal(url.searchParams.get('plan'), catalog[i].id);
+        }
+        assert.equal(requests[0].language, 'es-PE');
+        await language(page, 'en');
+        await page.waitForFunction(() => document.querySelector('#plan-catalog h3')?.textContent === 'Basic');
+        assert.match(await page.locator('#plan-catalog').innerText(), /Production receptions, lots and processes/);
+    } finally { await context.close(); }
+});
+
+test('catalog error has no fabricated prices and offers retry plus public webapp link', async () => {
+    let calls = 0;
+    const {page, context} = await pageFor({getPlans: route => ++calls === 1 ? route.fulfill({status: 503, json: {title: 'Unavailable'}}) : route.fulfill({json: catalog})});
+    try {
+        await page.waitForSelector('#plans-status[data-state=error]'); assert.equal(await page.locator('.plan-card').count(), 0);
+        assert.match(await page.locator('#plans [data-app-page=plans]').getAttribute('href'), /\/plans$/);
+        await page.locator('#plans-retry').click(); await page.waitForSelector('.plan-card'); assert.equal(calls, 2);
+    } finally { await context.close(); }
+});
+
+test('empty catalog remains a distinct state with no fallback cards', async () => {
+    const {page, context} = await pageFor({getPlans: route => route.fulfill({json: []})});
+    try { await page.waitForSelector('#plans-status[data-state=empty]'); assert.equal(await page.locator('.plan-card').count(), 0); }
+    finally { await context.close(); }
+});
+
+test('language change ignores a stale catalog response', async () => {
+    let release;
+    const {page, context} = await pageFor({getPlans: async route => {
+        if (route.request().headers()['accept-language'] === 'es-PE') { await new Promise(resolve => { release = resolve; }); return route.fulfill({json: [{...catalog[0], name: 'Old response'}]}); }
+        return route.fulfill({json: [{...catalog[0], name: 'Current response'}]});
+    }});
+    try {
+        await page.waitForFunction(() => document.querySelector('#plans-status').dataset.state === 'loading');
+        await language(page, 'en'); await page.waitForSelector('.plan-card');
+        release(); await page.waitForLoadState('networkidle');
+        assert.equal(await page.locator('.plan-card h3').innerText(), 'Current response');
+    } finally { release?.(); await context.close(); }
+});
