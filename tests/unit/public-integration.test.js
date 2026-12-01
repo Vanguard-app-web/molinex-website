@@ -1,9 +1,12 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import {validateCatalog, formatPrice, catalogText} from '../../src/features/plans/plans.js';
 import {appLink, config, publicEndpoint} from '../../src/config/runtime-config.js';
 import {requestJson, PublicApiError} from '../../src/shared/api/http-client.js';
 
 const input = {fullName: 'Demo Person', companyName: 'Demo Mill', email: 'person@example.test', message: 'Please share plan information.'};
+const plans = JSON.parse(await readFile(new URL('../../docs/evidence/plans.json', import.meta.url), 'utf8'));
 
 test('application links use verified Vue routes and preserve the selected plan', () => {
     assert.equal(new URL(appLink('plans')).pathname, '/plans');
@@ -36,4 +39,34 @@ test('HTTP transport separates network timeout server and invalid JSON responses
     await assert.rejects(requestJson('test', {timeoutMs: 5, fetchImpl: async (url, {signal}) => new Promise((resolve, reject) => signal.addEventListener('abort', () => reject(new Error('aborted'))))}), error => error.kind === 'timeout');
     await assert.rejects(requestJson('test', {fetchImpl: async () => new Response('unexpected html', {status: 200})}), error => error.kind === 'unexpected');
     await assert.rejects(requestJson('test', {fetchImpl: async () => new Response(JSON.stringify({title: 'Unavailable'}), {status: 500})}), error => error.kind === 'server');
+});
+
+test('catalog preserves included and excluded benefits from the published contract', () => {
+    assert.deepEqual(validateCatalog(plans).map(plan => plan.id), ['BASIC', 'PROFESSIONAL', 'ENTERPRISE']);
+    assert.equal(plans[0].featureAvailability.find(feature => feature.code === 'REPORTS').included, false);
+    assert.equal(plans[2].featureAvailability.find(feature => feature.code === 'REPORTS').included, true);
+    assert.deepEqual(validateCatalog([]), []);
+});
+
+test('invalid amounts currencies shapes and duplicate plans cannot become a silent fallback catalog', () => {
+    for (const data of [null, {}, [plans[0], plans[0]], [{...plans[0], amount: ''}], [{...plans[0], amount: -1}],
+        [{...plans[0], amount: 'bad'}], [{...plans[0], currency: 'bad-currency'}], [{...plans[0], featureAvailability: [{code: 'X', label: 'X', included: 'yes'}]}]]) {
+        assert.throws(() => validateCatalog(data), PublicApiError);
+    }
+});
+
+test('prices respect API amount currency and billing period in both languages', () => {
+    const en = formatPrice(plans[0], 'en', key => key === 'billing.MONTHLY' ? 'month' : key);
+    const es = formatPrice(plans[0], 'es', key => key === 'billing.MONTHLY' ? 'mes' : key);
+    assert.match(en, /99\.00.*month/); assert.match(es, /99\.00.*mes/);
+    assert.match(formatPrice({...plans[0], amount: '12.5', currency: 'USD', billingPeriod: 'YEARLY'}, 'en', () => 'year'), /12\.50.*year/);
+});
+
+test('known catalog text is localized without changing live amounts flags or unknown labels', async () => {
+    const en = JSON.parse(await readFile(new URL('../../src/i18n/locales/en.json', import.meta.url), 'utf8'));
+    const t = (key, fallback) => en[key] ?? fallback;
+    assert.equal(catalogText('Básico', t), 'Basic');
+    assert.equal(catalogText('New API benefit', t), 'New API benefit');
+    assert.equal(plans[0].amount, 99);
+    assert.equal(plans[0].featureAvailability.find(feature => feature.code === 'REPORTS').included, false);
 });
