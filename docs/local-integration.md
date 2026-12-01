@@ -56,6 +56,8 @@ The runtime configuration, application modules, shared HTTP client, feature modu
 
 The external `LEEME-EQUIPO.txt` and `MANIFEST-SHA256.json` files are reference-package material and are not application source. Editor metadata, Graphify output, live diagnostics and browser screenshots remain local generated artifacts. The two sanitized contract fixtures stay versioned.
 
-## Pending publication
+## Publication
 
-The landing has not been deployed by this integration feature. GitHub Pages is static and does not run the local Node proxy. Before publication, coordinate the allowed production origin or another restricted integration for catalog and contact requests, then verify routes under the repository base path.
+Release `v4.0.0` publishes automatically from the repository `main` branch to `https://vanguard-app-web.github.io/molinex-website/`. GitHub Pages is static and does not run the local Node proxy. The deployed backend must continue allowing the `https://vanguard-app-web.github.io` origin for catalog and contact requests.
+
+The repository base path `/molinex-website/` was verified locally before release. After each publication, verify the live catalog, plan links, languages, media fallbacks and contact preflight without creating a production inquiry.
