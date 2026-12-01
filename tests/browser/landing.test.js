@@ -54,6 +54,47 @@ async function language(page, value) {
     await page.waitForFunction(value => document.documentElement.lang === value, value);
 }
 
+for (const width of [360, 768, 1440]) {
+    for (const lang of ['es', 'en']) {
+        test(`${width}px ${lang}: responsive layout images footer labels and console`, async () => {
+            const {page, context, errors} = await pageFor({width, language: lang});
+            try {
+                await page.waitForSelector('#plan-catalog .plan-card');
+                for (const image of await page.locator('img').all()) {
+                    await image.scrollIntoViewIfNeeded();
+                    await image.evaluate(element => element.decode());
+                }
+                const layout = await page.evaluate(() => ({
+                    viewport: innerWidth,
+                    scroll: document.documentElement.scrollWidth,
+                    missingTargets: [...document.querySelectorAll('a[href^="#"]')]
+                        .filter(link => !document.querySelector(link.getAttribute('href')))
+                        .map(link => link.getAttribute('href')),
+                    frames: [...document.querySelectorAll('.video-frame')]
+                        .map(frame => ({width: frame.clientWidth, height: frame.clientHeight})),
+                    fields: [...document.querySelectorAll('#contact-form input, #contact-form textarea')]
+                        .every(field => field.labels.length > 0 && document.getElementById(field.getAttribute('aria-describedby'))),
+                }));
+                assert.ok(layout.scroll <= layout.viewport, JSON.stringify(layout));
+                assert.deepEqual(layout.missingTargets, []);
+                assert.equal(layout.fields, true);
+                for (const frame of layout.frames) {
+                    assert.ok(Math.abs(frame.width / frame.height - 16 / 9) < .02);
+                }
+                assert.equal(await page.locator('.team-grid li').count(), 5);
+                assert.deepEqual(errors, []);
+                await page.evaluate(() => window.scrollTo(0, 0));
+                await page.screenshot({
+                    path: resolve(root, `docs/evidence/browser/${width}-${lang}.png`),
+                    fullPage: true,
+                });
+            } finally {
+                await context.close();
+            }
+        });
+    }
+}
+
 test('catalog shows included and excluded features and passes selected plan to Vue', async () => {
     const {page, context, requests} = await pageFor();
     try {
