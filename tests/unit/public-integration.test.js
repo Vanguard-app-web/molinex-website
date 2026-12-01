@@ -5,6 +5,7 @@ import {readFile} from 'node:fs/promises';
 import {validateCatalog, formatPrice, catalogText} from '../../src/features/plans/plans.js';
 import {appLink, config, publicEndpoint} from '../../src/config/runtime-config.js';
 import {requestJson, PublicApiError} from '../../src/shared/api/http-client.js';
+import {createDevServer} from '../../scripts/dev-server.mjs';
 
 import {createContactController, validateContact, isCreatedInquiry} from '../../src/features/contact/contact.js';
 
@@ -126,4 +127,62 @@ test('videos accept only configured identifiers and have no autoplay query', () 
         assert.equal(url.searchParams.has('autoplay'), false);
     }
     assert.throws(() => embedUrl('https://evil.test'));
+});
+
+async function withServer(upstreamFetch, run) {
+    const server = createDevServer({upstreamFetch});
+    await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+    try { await run(`http://127.0.0.1:${server.address().port}`); }
+    finally { server.closeAllConnections(); await new Promise(resolve => server.close(resolve)); }
+}
+
+test('development proxy has a fixed destination and preserves method body status and ProblemDetails', async () => {
+    let call;
+    await withServer(async (url, options) => {
+        call = {url, options};
+        return new Response(JSON.stringify({detail: 'Rejected'}), {
+            status: 422,
+            headers: {'content-type': 'application/problem+json'},
+        });
+    }, async base => {
+        const response = await fetch(base + '/api/public/inquiries', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(input),
+        });
+        assert.equal(response.status, 422);
+        assert.equal((await response.json()).detail, 'Rejected');
+        assert.equal(call.url, config.backendBaseUrl + '/api/v1/commercial-inquiries');
+        assert.equal(call.options.method, 'POST');
+        assert.deepEqual(JSON.parse(call.options.body.toString()), input);
+        assert.equal(call.options.redirect, 'error');
+    });
+});
+
+test('development proxy rejects unknown paths target queries methods foreign origins and oversized bodies', async () => {
+    let calls = 0;
+    await withServer(async () => { calls++; return new Response('[]'); }, async base => {
+        for (const [path, options, expected] of [
+            ['/api/private', {}, 404],
+            ['/api/public/plans?target=https://evil.test', {}, 405],
+            ['/api/public/plans', {method: 'POST'}, 405],
+            ['/api/public/inquiries', {method: 'POST', headers: {'content-type': 'text/plain'}, body: '{}'}, 415],
+            ['/api/public/inquiries', {method: 'POST', headers: {'content-type': 'application/json', Origin: 'https://evil.test'}, body: '{}'}, 403],
+            ['/api/public/inquiries', {method: 'POST', headers: {'content-type': 'application/json'}, body: 'a'.repeat(32769)}, 413],
+        ]) assert.equal((await fetch(base + path, options)).status, expected, path);
+        assert.equal(calls, 0);
+    });
+});
+
+test('development server hides private generated and source tooling paths', async () => {
+    await withServer(async () => { throw new Error('Unexpected upstream call'); }, async base => {
+        assert.equal((await fetch(base + '/')).status, 200);
+        for (const path of [
+            '/.git/config',
+            '/.env.local',
+            '/node_modules/playwright/package.json',
+            '/scripts/dev-server.mjs',
+            '/graphify-out/index.html',
+        ]) assert.equal((await fetch(base + path)).status, 404);
+    });
 });
