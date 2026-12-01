@@ -83,3 +83,17 @@ test('empty catalog remains a distinct state with no fallback cards', async () =
     try { await page.waitForSelector('#plans-status[data-state=empty]'); assert.equal(await page.locator('.plan-card').count(), 0); }
     finally { await context.close(); }
 });
+
+test('language change ignores a stale catalog response', async () => {
+    let release;
+    const {page, context} = await pageFor({getPlans: async route => {
+        if (route.request().headers()['accept-language'] === 'es-PE') { await new Promise(resolve => { release = resolve; }); return route.fulfill({json: [{...catalog[0], name: 'Old response'}]}); }
+        return route.fulfill({json: [{...catalog[0], name: 'Current response'}]});
+    }});
+    try {
+        await page.waitForFunction(() => document.querySelector('#plans-status').dataset.state === 'loading');
+        await language(page, 'en'); await page.waitForSelector('.plan-card');
+        release(); await page.waitForLoadState('networkidle');
+        assert.equal(await page.locator('.plan-card h3').innerText(), 'Current response');
+    } finally { release?.(); await context.close(); }
+});
