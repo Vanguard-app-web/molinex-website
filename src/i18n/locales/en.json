@@ -136,5 +136,19 @@
   "errors.validation": "The service rejected the request. Review your entries.",
   "errors.unexpected": "The service returned an unexpected response. Receipt could not be confirmed; check before submitting again. Your entries have been preserved.",
   "privacy.title": "Privacy information",
-  "privacy.text": "The contact form transmits the entered name, company, email and message to the Molinex backend to process the inquiry. This landing does not persist form entries in browser storage; it stores only your language preference. For questions about handling an inquiry, use the commercial contact channel."
+  "privacy.text": "The contact form transmits the entered name, company, email and message to the Molinex backend to process the inquiry. This landing does not persist form entries in browser storage; it stores only your language preference. Video players contact YouTube only when you choose to load them. For questions about handling an inquiry, use the commercial contact channel.",
+  "nav.product": "Product",
+  "nav.team": "Team",
+  "videos.productEyebrow": "About the Product",
+  "videos.productTitle": "See the Molinex proposal.",
+  "videos.productText": "Discover the product in this authorized presentation. Use this page’s links to access the current application.",
+  "videos.teamEyebrow": "About the Team",
+  "videos.teamTitle": "Meet Vanguard, the team behind Molinex.",
+  "videos.teamText": "Five students collaborating on Molinex, an academic project for rice mills.",
+  "videos.teamVideoTitle": "Meet the Vanguard team",
+  "videos.play": "Load video player",
+  "videos.watch": "Watch on YouTube",
+  "videos.loading": "Loading the video player…",
+  "videos.fallback": "If the video does not play here, open it on YouTube.",
+  "videos.unavailable": "The video player could not be verified. You can open the video on YouTube."
 }

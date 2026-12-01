@@ -136,5 +136,19 @@
   "errors.validation": "El servicio rechazó la solicitud. Revisa los datos ingresados.",
   "errors.unexpected": "El servicio devolvió una respuesta inesperada. No se pudo confirmar la recepción; comprueba antes de enviar de nuevo. Conservamos tus datos.",
   "privacy.title": "Información de privacidad",
-  "privacy.text": "El formulario transmite el nombre, empresa, correo y mensaje ingresados al backend de Molinex para procesar la consulta. Esta landing no conserva los datos del formulario en el almacenamiento del navegador; guarda únicamente tu preferencia de idioma. Para consultas sobre el tratamiento de una solicitud, utiliza el canal de contacto comercial."
+  "privacy.text": "El formulario transmite el nombre, empresa, correo y mensaje ingresados al backend de Molinex para procesar la consulta. Esta landing no conserva los datos del formulario en el almacenamiento del navegador; guarda únicamente tu preferencia de idioma. Los reproductores se conectan con YouTube solo cuando eliges cargarlos. Para consultas sobre el tratamiento de una solicitud, utiliza el canal de contacto comercial.",
+  "nav.product": "Producto",
+  "nav.team": "Equipo",
+  "videos.productEyebrow": "Sobre el producto",
+  "videos.productTitle": "Conoce la propuesta de Molinex.",
+  "videos.productText": "Descubre el producto en esta presentación autorizada. Los enlaces de esta página te llevan a la aplicación actual.",
+  "videos.teamEyebrow": "Sobre el equipo",
+  "videos.teamTitle": "Conoce a Vanguard, el equipo detrás de Molinex.",
+  "videos.teamText": "Cinco estudiantes colaboran en Molinex, un proyecto académico para molinos de arroz.",
+  "videos.teamVideoTitle": "Conoce al equipo Vanguard",
+  "videos.play": "Cargar reproductor de video",
+  "videos.watch": "Ver en YouTube",
+  "videos.loading": "Cargando el reproductor…",
+  "videos.fallback": "Si el video no se reproduce aquí, ábrelo en YouTube.",
+  "videos.unavailable": "No se pudo verificar el reproductor. Puedes abrir el video en YouTube."
 }
