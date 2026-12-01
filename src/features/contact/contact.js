@@ -41,3 +41,36 @@ export function createContactController({send = requestJson, endpoint = publicEn
     }
     return {state, submit};
 }
+
+export function initContact({form, t, getLanguage}) {
+    const fields = ['fullName', 'companyName', 'email', 'message'];
+    const status = form.querySelector('#form-status');
+    const controller = createContactController({onChange: render});
+    function render() {
+        const state = controller.state;
+        form.setAttribute('aria-busy', String(state.phase === 'sending'));
+        form.querySelector('button[type="submit"]').disabled = state.phase === 'sending';
+        for (const field of fields) {
+            const input = form.elements.namedItem(field), message = form.querySelector(`#${field}-error`);
+            const code = state.errors[field];
+            input.setAttribute('aria-invalid', String(Boolean(code)));
+            input.readOnly = state.phase === 'sending';
+            message.textContent = code ? t(`contact.${code}`) : '';
+            message.hidden = !code;
+        }
+        status.dataset.state = state.phase;
+        status.setAttribute('role', ['invalid', 'error'].includes(state.phase) ? 'alert' : 'status');
+        status.textContent = state.phase === 'error'
+            ? `${t(`errors.${state.failure.kind}`)}${state.failure.detail ? ` ${state.failure.detail}` : ''}`
+            : t(`contact.${state.phase}`);
+    }
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+        const input = Object.fromEntries(fields.map(key => [key, form.elements.namedItem(key).value]));
+        if (await controller.submit(input, getLanguage())) form.reset();
+        else if (controller.state.phase === 'invalid') form.querySelector('[aria-invalid="true"]')?.focus();
+    });
+    render();
+    form.removeAttribute('inert');
+    return render;
+}
