@@ -32,7 +32,7 @@ Con el servidor local activo, `npm run verify:public` ejecuta únicamente diagn�
 
 - [Frontend — Aplicación web](https://red-sand-0da76971e.1.azurestaticapps.net/plans).
 - [Backend — Documentación de la API](https://molinex-backend-appweb-vanguard-bkeyccezegcbc4ga.canadacentral-01.azurewebsites.net/scalar/v1).
-- Landing: publicación pendiente de verificación y coordinación.
+- [Landing — GitHub Pages](https://vanguard-app-web.github.io/molinex-website/).
 
 ## Documentación
 
