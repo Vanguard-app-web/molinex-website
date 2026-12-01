@@ -43,6 +43,10 @@ async function pageFor({width = 1440, language = 'es', getPlans, post} = {}) {
     await page.waitForSelector('html[data-ready=true]');
     return {page, context, errors, requests};
 }
+async function fill(page) {
+    await page.locator('#fullName').fill('Demo Person'); await page.locator('#companyName').fill('Demo Mill');
+    await page.locator('#email').fill('person@example.test'); await page.locator('#message').fill('Please share plan information.');
+}
 async function language(page, value) {
     if (!await page.locator(`[data-language=${value}]`).isVisible()) await page.locator('.menu-toggle').click();
     await page.locator(`[data-language=${value}]`).click();
@@ -96,4 +100,61 @@ test('language change ignores a stale catalog response', async () => {
         release(); await page.waitForLoadState('networkidle');
         assert.equal(await page.locator('.plan-card h3').innerText(), 'Current response');
     } finally { release?.(); await context.close(); }
+});
+
+test('contact validation is accessible and does not issue a request', async () => {
+    const {page, context, requests} = await pageFor();
+    try {
+        await page.locator('#contact-form button[type=submit]').click();
+        assert.equal(await page.locator('#fullName').getAttribute('aria-invalid'), 'true');
+        assert.equal(await page.locator('#form-status').getAttribute('role'), 'alert');
+        assert.equal(await page.evaluate(() => document.activeElement.id), 'fullName');
+        assert.equal(requests.filter(request => request.method === 'POST').length, 0);
+        await fill(page); await page.locator('#email').fill('invalid'); await page.locator('#contact-form button').click();
+        assert.match(await page.locator('#email-error').innerText(), /correo válido/);
+    } finally { await context.close(); }
+});
+test('pending form survives language changes blocks duplicates and clears only after valid 201', async () => {
+    let release;
+    const {page, context, requests} = await pageFor({post: async route => {
+        await new Promise(resolve => { release = resolve; });
+        return route.fulfill({status: 201, json: {id: 123, ...route.request().postDataJSON(), submittedAt: '2026-11-30T12:00:00Z'}});
+    }});
+    try {
+        await fill(page); await page.locator('#contact-form button').click();
+        await page.waitForSelector('#form-status[data-state=sending]');
+        assert.equal(await page.locator('#contact-form button').isDisabled(), true);
+        assert.equal(await page.locator('#fullName').getAttribute('readonly'), '');
+        await language(page, 'en'); assert.equal(await page.locator('#fullName').inputValue(), 'Demo Person');
+        assert.match(await page.locator('#form-status').innerText(), /Sending/);
+        await page.locator('#contact-form').evaluate(form => form.requestSubmit());
+        assert.equal(requests.filter(request => request.method === 'POST').length, 1);
+        release(); await page.waitForSelector('#form-status[data-state=success]');
+        assert.match(await page.locator('#form-status').innerText(), /received/);
+        assert.equal(await page.locator('#fullName').inputValue(), '');
+        assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)), ['molinex-language']);
+    } finally { release?.(); await context.close(); }
+});
+
+for (const invalid of [{id: '123'}, {id: 123}, {id: 123, fullName: 'Demo', companyName: 'Mill', email: 'person@example.test', message: 'Test', submittedAt: 'invalid'}]) test(`contact rejects incomplete 201 ${JSON.stringify(invalid)}`, async () => {
+    const {page, context} = await pageFor({post: route => route.fulfill({status: 201, json: invalid})});
+    try {
+        await fill(page); await page.locator('#contact-form button').click(); await page.waitForSelector('#form-status[data-state=error]');
+        assert.equal(await page.locator('#fullName').inputValue(), 'Demo Person');
+        assert.equal(await page.locator('#contact-form button').isDisabled(), false);
+    } finally { await context.close(); }
+});
+
+for (const kind of ['validation', 'server', 'network', 'timeout']) test(`contact ${kind} failure keeps entered data without automatic POST retry`, async () => {
+    const {page, context, requests} = await pageFor({post: async route => {
+        if (kind === 'network') return route.abort();
+        if (kind === 'timeout') { await new Promise(resolve => setTimeout(resolve, 12500)); try { return await route.fulfill({status: 500, json: {title: 'Late'}}); } catch { return; } }
+        return route.fulfill({status: kind === 'validation' ? 400 : 503, json: {detail: 'Demonstration failure.'}});
+    }});
+    try {
+        await fill(page); await page.locator('#contact-form button').click(); await page.waitForSelector('#form-status[data-state=error]', {timeout: 20000});
+        assert.equal(await page.locator('#message').inputValue(), 'Please share plan information.');
+        assert.equal(requests.filter(request => request.method === 'POST').length, 1);
+        if (kind === 'timeout') assert.match(await page.locator('#form-status').innerText(), /tiempo de espera/);
+    } finally { await context.close(); }
 });
