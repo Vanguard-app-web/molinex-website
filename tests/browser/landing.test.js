@@ -158,3 +158,32 @@ for (const kind of ['validation', 'server', 'network', 'timeout']) test(`contact
         if (kind === 'timeout') assert.match(await page.locator('#form-status').innerText(), /tiempo de espera/);
     } finally { await context.close(); }
 });
+
+test('both video players load only by keyboard activation use privacy domain and keep fallback links', async () => {
+    const {page, context} = await pageFor();
+    try {
+        assert.equal(await page.locator('iframe').count(), 0);
+        for (const kind of ['product', 'team']) {
+            const section = page.locator(`[data-video=${kind}]`), button = section.locator('button');
+            await button.focus(); await button.press('Enter');
+            const frame = section.locator('iframe'); await frame.waitFor();
+            assert.match(await frame.getAttribute('src'), /^https:\/\/www\.youtube-nocookie\.com\/embed\//);
+            assert.doesNotMatch(await frame.getAttribute('src'), /autoplay/);
+            assert.ok(await frame.getAttribute('title')); assert.equal(await frame.getAttribute('loading'), 'lazy');
+            assert.notEqual(await frame.getAttribute('allowfullscreen'), null);
+            assert.match(await section.locator('.video-link').getAttribute('href'), /^https:\/\/www\.youtube\.com\/watch\?v=/);
+        }
+        await language(page, 'en'); assert.match(await page.locator('[data-video=team] iframe').getAttribute('title'), /Vanguard/);
+    } finally { await context.close(); }
+});
+test('keyboard skip navigation menu Escape and footer anchors remain operable', async () => {
+    const {page, context} = await pageFor({width: 360});
+    try {
+        await page.keyboard.press('Tab'); assert.equal(await page.evaluate(() => document.activeElement.className), 'skip-link');
+        await page.keyboard.press('Enter'); assert.equal(await page.evaluate(() => document.activeElement.id), 'main-content');
+        const toggle = page.locator('.menu-toggle'); await toggle.focus(); await toggle.press('Enter');
+        assert.equal(await toggle.getAttribute('aria-expanded'), 'true');
+        await toggle.press('Escape'); assert.equal(await toggle.getAttribute('aria-expanded'), 'false');
+        await page.locator('.site-footer a[href="#about-team"]').click(); assert.match(page.url(), /#about-team$/);
+    } finally { await context.close(); }
+});
