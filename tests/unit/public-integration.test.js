@@ -5,7 +5,10 @@ import {validateCatalog, formatPrice, catalogText} from '../../src/features/plan
 import {appLink, config, publicEndpoint} from '../../src/config/runtime-config.js';
 import {requestJson, PublicApiError} from '../../src/shared/api/http-client.js';
 
+import {validateContact, isCreatedInquiry} from '../../src/features/contact/contact.js';
+
 const input = {fullName: 'Demo Person', companyName: 'Demo Mill', email: 'person@example.test', message: 'Please share plan information.'};
+const created = {status: 201, data: {id: 12, ...input, submittedAt: '2026-11-30T12:00:00Z'}};
 const plans = JSON.parse(await readFile(new URL('../../docs/evidence/plans.json', import.meta.url), 'utf8'));
 
 test('application links use verified Vue routes and preserve the selected plan', () => {
@@ -69,4 +72,20 @@ test('known catalog text is localized without changing live amounts flags or unk
     assert.equal(catalogText('New API benefit', t), 'New API benefit');
     assert.equal(plans[0].amount, 99);
     assert.equal(plans[0].featureAvailability.find(feature => feature.code === 'REPORTS').included, false);
+});
+
+test('contact requires the four real fields and applies the local backend text limits', () => {
+    assert.deepEqual(validateContact(input), {});
+    assert.deepEqual(Object.keys(validateContact({})).sort(), ['companyName', 'email', 'fullName', 'message']);
+    assert.equal(validateContact({...input, fullName: '   '}).fullName, 'required');
+    assert.equal(validateContact({...input, message: 'a'.repeat(2049)}).message, 'tooLong');
+    assert.equal(validateContact({...input, email: 'invalid'}).email, 'emailError');
+    assert.deepEqual(validateContact({...input, message: 'a'.repeat(2048)}), {});
+});
+test('only 201 with a numeric positive safe id and complete resource confirms creation', () => {
+    assert.equal(isCreatedInquiry(created), true);
+    for (const result of [{...created, status: 200}, {...created, data: {...created.data, id: '12'}}, {...created, data: {...created.data, id: 0}},
+        {...created, data: {...created.data, id: Number.MAX_SAFE_INTEGER + 1}}, {...created, data: {...created.data, submittedAt: 'invalid'}}, {status: 201, data: {id: 12}}]) {
+        assert.equal(isCreatedInquiry(result), false);
+    }
 });
