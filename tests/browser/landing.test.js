@@ -135,3 +135,12 @@ test('pending form survives language changes blocks duplicates and clears only a
         assert.deepEqual(await page.evaluate(() => Object.keys(localStorage)), ['molinex-language']);
     } finally { release?.(); await context.close(); }
 });
+
+for (const invalid of [{id: '123'}, {id: 123}, {id: 123, fullName: 'Demo', companyName: 'Mill', email: 'person@example.test', message: 'Test', submittedAt: 'invalid'}]) test(`contact rejects incomplete 201 ${JSON.stringify(invalid)}`, async () => {
+    const {page, context} = await pageFor({post: route => route.fulfill({status: 201, json: invalid})});
+    try {
+        await fill(page); await page.locator('#contact-form button').click(); await page.waitForSelector('#form-status[data-state=error]');
+        assert.equal(await page.locator('#fullName').inputValue(), 'Demo Person');
+        assert.equal(await page.locator('#contact-form button').isDisabled(), false);
+    } finally { await context.close(); }
+});
