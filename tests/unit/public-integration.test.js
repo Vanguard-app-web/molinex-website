@@ -1,3 +1,4 @@
+import {embedUrl} from '../../src/features/media/media.js';
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
 import {readFile} from 'node:fs/promises';
@@ -117,4 +118,12 @@ test('validation server network timeout and malformed responses preserve inputs 
         assert.equal(contact.state.phase, 'error'); assert.equal(contact.state.failure.kind, kind);
         assert.equal(calls, 1); assert.deepEqual(copy, input);
     }
+});
+
+test('videos accept only configured identifiers and have no autoplay query', () => {
+    for (const id of Object.values(config.videos)) {
+        const url = new URL(embedUrl(id)); assert.equal(url.hostname, 'www.youtube-nocookie.com');
+        assert.equal(url.searchParams.has('autoplay'), false);
+    }
+    assert.throws(() => embedUrl('https://evil.test'));
 });
