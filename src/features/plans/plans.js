@@ -22,3 +22,42 @@ export function formatPrice(plan, language, t) {
 
 // Translate recognized API text without replacing the live catalog or its availability flags.
 export function catalogText(value, t) { return t(`catalog.${value}`, value); }
+
+export function initPlans({container, status, retry, t, getLanguage}) {
+    let sequence = 0;
+    async function load() {
+        const request = ++sequence;
+        container.replaceChildren();
+        status.textContent = t('plans.loading'); status.dataset.state = 'loading';
+        container.setAttribute('aria-busy', 'true'); retry.hidden = true;
+        try {
+            const {data} = await requestJson(publicEndpoint('plans'), {language: getLanguage()});
+            const plans = validateCatalog(data);
+            if (request !== sequence) return;
+            status.dataset.state = plans.length ? 'loaded' : 'empty';
+            status.textContent = plans.length ? '' : t('plans.empty');
+            for (const plan of plans) {
+                const card = document.createElement('article'); card.className = 'plan-card';
+                const name = catalogText(plan.name, t);
+                const heading = document.createElement('h3'); heading.textContent = name;
+                const price = document.createElement('p'); price.className = 'plan-price'; price.textContent = formatPrice(plan, getLanguage(), t);
+                const description = document.createElement('p'); description.textContent = catalogText(plan.description, t);
+                const list = document.createElement('ul'); list.className = 'plan-features';
+                for (const feature of plan.featureAvailability) {
+                    const item = document.createElement('li'); item.className = feature.included ? 'included' : 'excluded';
+                    const mark = document.createElement('span'); mark.setAttribute('aria-hidden', 'true'); mark.textContent = feature.included ? '✓ ' : '– ';
+                    item.append(mark, `${catalogText(feature.label, t)} — ${t(feature.included ? 'plans.included' : 'plans.excluded')}`);
+                    list.append(item);
+                }
+                const link = document.createElement('a'); link.className = 'button button-outline'; link.href = appLink('purchase', plan.id);
+                link.textContent = `${t('plans.select')} ${name}`;
+                card.append(heading, price, description, list, link); container.append(card);
+            }
+        } catch (failure) {
+            if (request !== sequence) return;
+            status.dataset.state = 'error'; status.textContent = t('plans.error'); retry.hidden = false;
+        } finally { if (request === sequence) container.setAttribute('aria-busy', 'false'); }
+    }
+    retry.addEventListener('click', load);
+    return {load};
+}

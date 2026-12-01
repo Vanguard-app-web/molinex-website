@@ -200,13 +200,19 @@
 </div>
 </section>
 <section class="section plans-section" id="plans">
-<div class="container">
-<a href="https://red-sand-0da76971e.1.azurestaticapps.net/plans" class="button button-accent" data-app-page="plans" data-i18n="nav.app">Abrir Molinex</a>
-<div class="plans-tools" hidden>
-<p id="plans-status" role="status"></p>
-<button id="plans-retry" type="button" hidden></button>
+<div class="container section-heading">
+<p data-i18n="plans.eyebrow" class=eyebrow>Planes para tu molino</p>
+<h2 data-i18n="plans.title" >Elige las capacidades que necesitas.</h2>
 </div>
-<div id="plan-catalog" class="plans-grid" hidden></div>
+<div class="container">
+<p data-i18n="plans.text" >Los precios y la disponibilidad provienen del catálogo vigente de Molinex. El pago y el registro de la cuenta continúan en la aplicación.</p>
+<div class="plans-tools">
+<p id="plans-status" role="status">Cargando el catálogo vigente…</p>
+<button id="plans-retry" type="button" class="button button-outline" hidden data-i18n="plans.retry">Reintentar catálogo</button>
+<a href="#plans" data-i18n="plans.webapp" data-app-page=plans>Ver planes en la aplicación</a>
+</div>
+</div>
+<div id="plan-catalog" class="container plans-grid" aria-busy="true">
 </div>
 </section>
 <section class="section cta-section" id="contact" hidden inert></section>
