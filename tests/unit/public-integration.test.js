@@ -186,3 +186,13 @@ test('development server hides private generated and source tooling paths', asyn
         ]) assert.equal((await fetch(base + path)).status, 404);
     });
 });
+
+test('English and Spanish message keys match and cover static page references', async () => {
+    const en = JSON.parse(await readFile(new URL('../../src/i18n/locales/en.json', import.meta.url), 'utf8'));
+    const es = JSON.parse(await readFile(new URL('../../src/i18n/locales/es.json', import.meta.url), 'utf8'));
+    assert.deepEqual(Object.keys(en).sort(), Object.keys(es).sort());
+    const html = await readFile(new URL('../../index.html', import.meta.url), 'utf8');
+    for (const match of html.matchAll(/data-i18n(?:-label)?="([^"]+)"/g)) {
+        assert.ok(en[match[1]] && es[match[1]], match[1]);
+    }
+});
