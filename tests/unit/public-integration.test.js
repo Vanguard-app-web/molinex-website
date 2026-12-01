@@ -5,7 +5,7 @@ import {validateCatalog, formatPrice, catalogText} from '../../src/features/plan
 import {appLink, config, publicEndpoint} from '../../src/config/runtime-config.js';
 import {requestJson, PublicApiError} from '../../src/shared/api/http-client.js';
 
-import {validateContact, isCreatedInquiry} from '../../src/features/contact/contact.js';
+import {createContactController, validateContact, isCreatedInquiry} from '../../src/features/contact/contact.js';
 
 const input = {fullName: 'Demo Person', companyName: 'Demo Mill', email: 'person@example.test', message: 'Please share plan information.'};
 const created = {status: 201, data: {id: 12, ...input, submittedAt: '2026-11-30T12:00:00Z'}};
@@ -87,5 +87,34 @@ test('only 201 with a numeric positive safe id and complete resource confirms cr
     for (const result of [{...created, status: 200}, {...created, data: {...created.data, id: '12'}}, {...created, data: {...created.data, id: 0}},
         {...created, data: {...created.data, id: Number.MAX_SAFE_INTEGER + 1}}, {...created, data: {...created.data, submittedAt: 'invalid'}}, {status: 201, data: {id: 12}}]) {
         assert.equal(isCreatedInquiry(result), false);
+    }
+});
+
+test('contact sends only contract fields and confirms after the server responds', async () => {
+    let request;
+    const contact = createContactController({send: async (url, options) => { request = options; return created; }});
+    assert.equal(await contact.submit({...input, phoneNumber: 'ignored', millSize: 'ignored'}, 'en'), true);
+    assert.deepEqual(request.body, input); assert.equal(request.method, 'POST'); assert.equal(request.language, 'en');
+    assert.equal(contact.state.phase, 'success');
+});
+test('duplicate pending contact submissions are blocked without restarting the request', async () => {
+    let release, calls = 0;
+    const contact = createContactController({send: () => { calls++; return new Promise(resolve => { release = resolve; }); }});
+    const first = contact.submit(input, 'es');
+    assert.equal(contact.state.phase, 'sending'); assert.equal(await contact.submit(input, 'en'), false);
+    assert.equal(calls, 1); release(created); assert.equal(await first, true);
+});
+test('invalid contact data never reaches the transport', async () => {
+    let calls = 0; const contact = createContactController({send: async () => { calls++; return created; }});
+    assert.equal(await contact.submit({...input, email: ''}, 'es'), false);
+    assert.equal(calls, 0); assert.equal(contact.state.phase, 'invalid');
+});
+test('validation server network timeout and malformed responses preserve inputs and never auto retry', async () => {
+    for (const kind of ['validation', 'server', 'network', 'timeout', 'unexpected']) {
+        let calls = 0; const copy = {...input};
+        const contact = createContactController({send: async () => { calls++; if (kind === 'unexpected') return {status: 201, data: {id: 2}}; throw new PublicApiError(kind, 'Test detail'); }});
+        assert.equal(await contact.submit(copy, 'es'), false);
+        assert.equal(contact.state.phase, 'error'); assert.equal(contact.state.failure.kind, kind);
+        assert.equal(calls, 1); assert.deepEqual(copy, input);
     }
 });
