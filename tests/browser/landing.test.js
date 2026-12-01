@@ -144,3 +144,17 @@ for (const invalid of [{id: '123'}, {id: 123}, {id: 123, fullName: 'Demo', compa
         assert.equal(await page.locator('#contact-form button').isDisabled(), false);
     } finally { await context.close(); }
 });
+
+for (const kind of ['validation', 'server', 'network', 'timeout']) test(`contact ${kind} failure keeps entered data without automatic POST retry`, async () => {
+    const {page, context, requests} = await pageFor({post: async route => {
+        if (kind === 'network') return route.abort();
+        if (kind === 'timeout') { await new Promise(resolve => setTimeout(resolve, 12500)); try { return await route.fulfill({status: 500, json: {title: 'Late'}}); } catch { return; } }
+        return route.fulfill({status: kind === 'validation' ? 400 : 503, json: {detail: 'Demonstration failure.'}});
+    }});
+    try {
+        await fill(page); await page.locator('#contact-form button').click(); await page.waitForSelector('#form-status[data-state=error]', {timeout: 20000});
+        assert.equal(await page.locator('#message').inputValue(), 'Please share plan information.');
+        assert.equal(requests.filter(request => request.method === 'POST').length, 1);
+        if (kind === 'timeout') assert.match(await page.locator('#form-status').innerText(), /tiempo de espera/);
+    } finally { await context.close(); }
+});
